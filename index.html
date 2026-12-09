@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Flatradar Germany — закрытые материалы</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Inter,Roboto,sans-serif;background:#f5f7fa;color:#1d2430}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px}
+.brand{letter-spacing:3px;color:#0e8f86;font-weight:700;font-size:13px}
+h1{color:#0f2a44;font-size:26px;margin:8px 0 4px}.sub{color:#6b7480;margin-bottom:22px}
+.card{background:#fff;border:1px solid #d9dee5;border-radius:12px;padding:20px;margin-bottom:14px}
+input{width:100%;padding:13px 14px;font-size:17px;border:1px solid #c9d0d8;border-radius:9px}
+button,.btn{background:#0e8f86;color:#fff;border:0;border-radius:9px;padding:12px 18px;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.sec{background:#e3f4f2;color:#0e8f86}
+#err{color:#c2413a;margin-top:10px;min-height:20px}
+.doc h3{margin:0 0 4px;color:#0f2a44}.doc p{margin:0 0 12px;color:#6b7480;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+iframe{width:100%;height:80vh;border:1px solid #d9dee5;border-radius:10px;background:#fff;margin-top:12px}
+.foot{color:#8a929c;font-size:12px;margin-top:24px}
+</style></head><body><div class="wrap">
+<div class="brand">FLATRADAR GERMANY</div>
+<h1>Закрытые материалы проекта</h1>
+<div class="sub">Доступ только по паролю. Содержимое зашифровано (AES-256-GCM).</div>
+<div id="lock" class="card">
+  <form id="f"><input id="pw" type="password" placeholder="Пароль" autocomplete="current-password" autofocus>
+  <div style="margin-top:12px"><button type="submit" id="go">Открыть</button></div><div id="err"></div></form>
+</div>
+<div id="docs" hidden></div>
+<iframe id="view" hidden></iframe>
+<div class="foot">Разработчик проекта: Арман С.Н.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+async function unlock(pw){
+  const buf=new Uint8Array(await (await fetch('app.bin',{cache:'no-store'})).arrayBuffer());
+  if(String.fromCharCode(...buf.slice(0,3))!=='FR1') throw new Error('format');
+  const it=new DataView(buf.buffer).getUint32(3), salt=buf.slice(7,23), iv=buf.slice(23,35), ct=buf.slice(35);
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function blobUrl(b64){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:'application/pdf'}));}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+$('f').onsubmit=async e=>{
+  e.preventDefault(); $('err').textContent=''; $('go').disabled=true; $('go').textContent='Проверяю…';
+  try{
+    const d=await unlock($('pw').value);
+    $('lock').hidden=true; const box=$('docs'); box.hidden=false;
+    box.innerHTML=`<div class="sub">Обновлено: ${esc(d.updated)}</div>`;
+    d.docs.forEach(doc=>{
+      const url=blobUrl(doc.data); const el=document.createElement('div'); el.className='card doc';
+      el.innerHTML=`<h3>${esc(doc.title)}</h3><p>${esc(doc.note)}</p><div class="row"><a class="btn" href="${url}" download="${esc(doc.name)}">Скачать PDF</a><button class="btn sec">Открыть здесь</button></div>`;
+      el.querySelector('button').onclick=()=>{const v=$('view');v.hidden=false;v.src=url;v.scrollIntoView({behavior:'smooth'});};
+      box.appendChild(el);
+    });
+  }catch(x){ $('err').textContent='Неверный пароль'; }
+  finally{ $('go').disabled=false; $('go').textContent='Открыть'; }
+};
+</script></body></html>
