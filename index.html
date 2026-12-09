@@ -29,6 +29,7 @@ iframe{width:100%;height:80vh;border:1px solid #d9dee5;border-radius:10px;backgr
 <div class="foot">Разработчик проекта: Арман С.Н.</div>
 </div>
 <script>
+(()=>{
 const $=id=>document.getElementById(id);
 async function unlock(pw){
   const buf=new Uint8Array(await (await fetch('app.bin',{cache:'no-store'})).arrayBuffer());
@@ -49,13 +50,17 @@ $('f').onsubmit=async e=>{
     box.innerHTML=`<div class="sub">Обновлено: ${esc(d.updated)}</div>`;
     d.docs.forEach(doc=>{
       const isHtml=doc.name.endsWith('.html');
-      const url=blobUrl(doc.data,isHtml?'text/html':'application/pdf'); const el=document.createElement('div'); el.className='card doc';
-      el.innerHTML=isHtml?`<h3>${esc(doc.title)}</h3><p>${esc(doc.note)}</p><div class="row"><a class="btn" href="${url}" target="_blank" rel="noopener">▶ Открыть прототип</a></div>`
+      const url=isHtml?'':blobUrl(doc.data,'application/pdf'); const el=document.createElement('div'); el.className='card doc';
+      el.innerHTML=isHtml?`<h3>${esc(doc.title)}</h3><p>${esc(doc.note)}</p><div class="row"><button class="btn">▶ Открыть прототип</button></div>`
         :`<h3>${esc(doc.title)}</h3><p>${esc(doc.note)}</p><div class="row"><a class="btn" href="${url}" download="${esc(doc.name)}">Скачать PDF</a><button class="btn sec">Открыть здесь</button></div>`;
+      if(isHtml) el.querySelector('button').onclick=()=>{ // открываем на этом же адресе github.io — карты OSM требуют настоящий адрес сайта
+        const bin=atob(doc.data),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+        const html=new TextDecoder().decode(a); document.open(); document.write(html); document.close(); };
       if(!isHtml) el.querySelector('button').onclick=()=>{const v=$('view');v.hidden=false;v.src=url;v.scrollIntoView({behavior:'smooth'});};
       box.appendChild(el);
     });
   }catch(x){ $('err').textContent='Неверный пароль'; }
   finally{ $('go').disabled=false; $('go').textContent='Открыть'; }
 };
+})();
 </script></body></html>
