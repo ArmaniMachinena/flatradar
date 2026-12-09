@@ -2,7 +2,7 @@
 # Один раз нужно:
 #  1) developer.apple.com → Identifiers → App ID kz.machinena.flatradar
 #  2) App Store Connect → Мои приложения → «+» → Flatradar (bundle kz.machinena.flatradar) → скопировать Apple ID в APP_STORE_APPLE_ID ниже
-#  3) Codemagic → Settings → Code signing identities → iOS provisioning profiles → Fetch → профиль App Store для kz.machinena.flatradar, имя flatradar_appstore
+#  3) подпись автоматическая (сертификат Gagarinskoe_dist уже в Codemagic)
 #  4) Codemagic → это приложение → Environment variables → группа "flatradar" → FLATRADAR_PW (Secure) = пароль от материалов
 workflows:
   ios-testflight:
@@ -29,13 +29,11 @@ workflows:
       xcode: latest
       groups:
         - flatradar                 # FLATRADAR_PW
-      ios_signing:
-        certificates:
-          - Gagarinskoe_dist
-        provisioning_profiles:
-          - flatradar_appstore
+      ios_signing:                  # автоматическая подпись: Codemagic сам найдёт или создаст профиль App Store
+        distribution_type: app_store
+        bundle_identifier: kz.machinena.flatradar
       vars:
-        APP_STORE_APPLE_ID: 0       # ← заменить на Apple ID приложения из App Store Connect
+        APP_STORE_APPLE_ID: 6844897598   # Apple ID приложения FlatRadar в App Store Connect
     scripts:
       - name: Достать прототип из зашифрованного app.bin
         script: |
