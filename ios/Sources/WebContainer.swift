@@ -2,11 +2,11 @@ import SwiftUI
 import WebKit
 import UIKit
 
-/// Прототип Flatradar v0.1 внутри приложения.
-/// HTML лежит в бандле (Resources/app.html), загружается с базовым адресом https,
-/// чтобы карты OpenStreetMap, геокодер и localStorage работали как в браузере.
+/// Flatradar v0.1 внутри приложения: открывает защищённую паролем страницу проекта
+/// (https://armanimachinena.github.io/flatradar/). Пароль вводится на телефоне,
+/// поэтому ни кода прототипа, ни пароля в сборке нет.
 struct WebContainer: UIViewRepresentable {
-    static let baseURL = URL(string: "https://armanimachinena.github.io/flatradar/app/")!
+    static let startURL = URL(string: "https://armanimachinena.github.io/flatradar/")!
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -25,12 +25,10 @@ struct WebContainer: UIViewRepresentable {
         web.backgroundColor = UIColor(red: 0.96, green: 0.97, blue: 0.98, alpha: 1)
         context.coordinator.webView = web
 
-        if let url = Bundle.main.url(forResource: "app", withExtension: "html"),
-           let html = try? String(contentsOf: url, encoding: .utf8) {
-            web.loadHTMLString(html, baseURL: Self.baseURL)
-        } else {
-            web.loadHTMLString("<h2 style='font-family:-apple-system;padding:24px'>app.html не найден в сборке</h2>", baseURL: nil)
-        }
+        let refresh = UIRefreshControl()
+        refresh.addTarget(context.coordinator, action: #selector(Coordinator.reload), for: .valueChanged)
+        web.scrollView.refreshControl = refresh
+        web.load(URLRequest(url: Self.startURL, cachePolicy: .reloadRevalidatingCacheData))
         return web
     }
 
@@ -39,6 +37,24 @@ struct WebContainer: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
         weak var webView: WKWebView?
         private var pendingFiles: [WKDownload: URL] = [:]
+
+        @objc func reload() {
+            webView?.load(URLRequest(url: WebContainer.startURL, cachePolicy: .reloadRevalidatingCacheData))
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            webView.scrollView.refreshControl?.endRefreshing()
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            webView.scrollView.refreshControl?.endRefreshing()
+            let html = """
+            <html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>
+            <body style='font-family:-apple-system;padding:32px;color:#0f2a44'>
+            <h2>Нет соединения</h2><p>Flatradar нужен интернет. Проверьте связь и потяните экран вниз, чтобы обновить.</p></body></html>
+            """
+            webView.loadHTMLString(html, baseURL: nil)
+        }
 
         // Внешние ссылки — в Safari; скачивания (CSV, ICS, JSON) — в меню «Поделиться»
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
@@ -49,7 +65,8 @@ struct WebContainer: UIViewRepresentable {
                 if scheme == "blob" || scheme == "data" || scheme == "about" {
                     decisionHandler(.allow, preferences); return
                 }
-                if action.navigationType == .linkActivated || action.targetFrame == nil {
+                let host = url.host?.lowercased() ?? ""
+                if (action.navigationType == .linkActivated || action.targetFrame == nil) && host != "armanimachinena.github.io" {
                     UIApplication.shared.open(url)
                     decisionHandler(.cancel, preferences); return
                 }

@@ -19,8 +19,6 @@ targets:
       - path: Sources
       - path: Support            # Assets.xcassets (иконка)
         buildPhase: resources
-      - path: Resources/app.html # создаётся при сборке из зашифрованного app.bin (scripts/unseal.py)
-        buildPhase: resources
     info:
       path: Info.plist
       properties:
@@ -31,6 +29,8 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
         NSLocationWhenInUseUsageDescription: "Flatradar использует ваше местоположение только чтобы поставить центр поиска на карте. История геопозиции не сохраняется."
         ITSAppUsesNonExemptEncryption: false
         CFBundleDevelopmentRegion: ru

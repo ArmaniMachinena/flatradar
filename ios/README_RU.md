@@ -1,7 +1,7 @@
 # Flatradar для iPhone → TestFlight
 
 Нативная оболочка на SwiftUI с WKWebView. Внутри прототип v0.1: карта OpenStreetMap, радар, заявки, аналитика и остальные модули.
-Код прототипа хранится в репозитории только в зашифрованном виде (`app.bin`). Codemagic расшифровывает его во время сборки паролем из секрета `FLATRADAR_PW`.
+Приложение открывает защищённую паролем страницу проекта https://armanimachinena.github.io/flatradar/ — пароль вводится на телефоне. Ни пароля, ни открытого кода прототипа в сборке нет.
 
 ## Один раз (≈10 минут, как для «Кто это?»)
 1. **developer.apple.com** → Certificates, IDs & Profiles → Identifiers → «+» → App IDs → App → Bundle ID `kz.machinena.flatradar`, описание Flatradar.
@@ -9,8 +9,7 @@
    Скопируйте **Apple ID** приложения (число) и вставьте его в `codemagic.yaml` вместо `APP_STORE_APPLE_ID: 0`. Можно прислать мне — вставлю сам.
 3. **Codemagic** → Add application → GitHub → `ArmaniMachinena/flatradar` → тип проекта: *Other* (используется codemagic.yaml).
 4. **Codemagic** → Settings → Code signing identities → iOS provisioning profiles → *Fetch profiles* → профиль App Store для `kz.machinena.flatradar`. Назовите его **flatradar_appstore** (сертификат тот же: `Gagarinskoe_dist`).
-5. **Codemagic** → приложение flatradar → Environment variables → группа **flatradar** → переменная `FLATRADAR_PW` = пароль от материалов, отметить *Secure*.
-6. Start new build → workflow «Flatradar — iOS → TestFlight». Дальше сборка запускается сама при каждом push в `main`, если изменились `ios/`, `app.bin` или `codemagic.yaml`.
+6. Start new build → workflow «Flatradar — iOS → TestFlight». Дальше сборка запускается сама при каждом push в `main`, если изменились `ios/` или `codemagic.yaml`. Обновления самого прототипа (app.bin) попадают в приложение сразу, без новой сборки.
 
 ## Что есть в версии 0.1
 - Радар: адрес, точка на карте или «Я здесь», радиус 10/20/30 км, карта и список синхронизированы.
