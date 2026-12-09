@@ -1,0 +1,6 @@
+ios/Resources/app.html
+ios/Flatradar.xcodeproj/
+build/
+DerivedData/
+.DS_Store
+xcuserdata/

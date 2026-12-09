@@ -39,7 +39,7 @@ async function unlock(pw){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
   return JSON.parse(new TextDecoder().decode(pt));
 }
-function blobUrl(b64){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:'application/pdf'}));}
+function blobUrl(b64,type){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:type||'application/pdf'}));}
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 $('f').onsubmit=async e=>{
   e.preventDefault(); $('err').textContent=''; $('go').disabled=true; $('go').textContent='Проверяю…';
@@ -48,9 +48,11 @@ $('f').onsubmit=async e=>{
     $('lock').hidden=true; const box=$('docs'); box.hidden=false;
     box.innerHTML=`<div class="sub">Обновлено: ${esc(d.updated)}</div>`;
     d.docs.forEach(doc=>{
-      const url=blobUrl(doc.data); const el=document.createElement('div'); el.className='card doc';
-      el.innerHTML=`<h3>${esc(doc.title)}</h3><p>${esc(doc.note)}</p><div class="row"><a class="btn" href="${url}" download="${esc(doc.name)}">Скачать PDF</a><button class="btn sec">Открыть здесь</button></div>`;
-      el.querySelector('button').onclick=()=>{const v=$('view');v.hidden=false;v.src=url;v.scrollIntoView({behavior:'smooth'});};
+      const isHtml=doc.name.endsWith('.html');
+      const url=blobUrl(doc.data,isHtml?'text/html':'application/pdf'); const el=document.createElement('div'); el.className='card doc';
+      el.innerHTML=isHtml?`<h3>${esc(doc.title)}</h3><p>${esc(doc.note)}</p><div class="row"><a class="btn" href="${url}" target="_blank" rel="noopener">▶ Открыть прототип</a></div>`
+        :`<h3>${esc(doc.title)}</h3><p>${esc(doc.note)}</p><div class="row"><a class="btn" href="${url}" download="${esc(doc.name)}">Скачать PDF</a><button class="btn sec">Открыть здесь</button></div>`;
+      if(!isHtml) el.querySelector('button').onclick=()=>{const v=$('view');v.hidden=false;v.src=url;v.scrollIntoView({behavior:'smooth'});};
       box.appendChild(el);
     });
   }catch(x){ $('err').textContent='Неверный пароль'; }

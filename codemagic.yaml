@@ -1,0 +1,62 @@
+# Облачная сборка iOS-приложения Flatradar без Mac → TestFlight (по схеме «Кто это?»).
+# Один раз нужно:
+#  1) developer.apple.com → Identifiers → App ID kz.machinena.flatradar
+#  2) App Store Connect → Мои приложения → «+» → Flatradar (bundle kz.machinena.flatradar) → скопировать Apple ID в APP_STORE_APPLE_ID ниже
+#  3) Codemagic → Settings → Code signing identities → iOS provisioning profiles → Fetch → профиль App Store для kz.machinena.flatradar, имя flatradar_appstore
+#  4) Codemagic → это приложение → Environment variables → группа "flatradar" → FLATRADAR_PW (Secure) = пароль от материалов
+workflows:
+  ios-testflight:
+    name: Flatradar — iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+      cancel_previous_builds: true
+    when:
+      changeset:
+        includes:
+          - 'ios/'
+          - 'app.bin'
+          - 'codemagic.yaml'
+    integrations:
+      app_store_connect: Gagarinskoe
+    environment:
+      xcode: latest
+      groups:
+        - flatradar                 # FLATRADAR_PW
+      ios_signing:
+        certificates:
+          - Gagarinskoe_dist
+        provisioning_profiles:
+          - flatradar_appstore
+      vars:
+        APP_STORE_APPLE_ID: 0       # ← заменить на Apple ID приложения из App Store Connect
+    scripts:
+      - name: Достать прототип из зашифрованного app.bin
+        script: |
+          pip3 install --quiet --break-system-packages cryptography || pip3 install --quiet cryptography
+          python3 ios/scripts/unseal.py app.bin ios/Resources/app.html
+      - name: Сгенерировать проект Xcode
+        script: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Подписи
+        script: xcode-project use-profiles --verbose
+      - name: Номер сборки
+        script: |
+          BUILD=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0) + 1))
+          cd ios && agvtool new-version -all $BUILD
+      - name: Сборка .ipa
+        script: xcode-project build-ipa --project ios/Flatradar.xcodeproj --scheme Flatradar
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
